@@ -15,6 +15,9 @@ const TEXT = { "needs-you": "A session is waiting for you", "approval": "An appr
 const GO = { "needs-you": "cards", "approval": "cards", "question": "cards", "notice": "notices", "engine": "notices",
   "stopped": "notices", "job-failed": "notices" };
 const PLACES = ["cards", "session", "notices"];
+// An approval or question push that names the asking session (its title, at most 40 characters, cleaned again
+// here) reads "<title>: an approval is waiting". With no title the fixed words above are shown.
+const WHO = { "approval": "an approval is waiting", "question": "a question is waiting" };
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
@@ -79,7 +82,9 @@ self.addEventListener("push", e => {
     }
   } catch (err) { kind = ""; text = ""; }
   const known = Object.prototype.hasOwnProperty.call(TEXT, kind);
-  const words = known ? TEXT[kind] : "Something changed on your Mac";
+  const who = Object.prototype.hasOwnProperty.call(WHO, kind);
+  if (who) name = name.replace(/[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40).trim();
+  const words = who && name ? WHO[kind] : (known ? TEXT[kind] : "Something changed on your Mac");
   const body = (name ? name + ": " : "") + (known && text ? text : words + (why ? " (" + why + ")" : ""));
   const go = known && Object.prototype.hasOwnProperty.call(GO, kind) ? GO[kind] : "session";
   // An open page is told only that a push came (no kind, no words), so it fetches the sealed feed at once.
