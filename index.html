@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DB0xYyL9L9fRJHEmBCVzGRZwmCTHpDz6fTuur915O+o='; style-src 'sha256-9ZHN0Lqsbto5BCDNpUo+yZJpp2ddfhVv8TKl9h2zMzw='; connect-src https://api.github.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-flvvqW8A6pBuzYjXocYC9KsVWK02FnneGxvCkYUo4ow='; style-src 'sha256-evKTueIBZujJpuikIZJo0sln92iAwKgBRHwNkOrLp5o='; connect-src https://api.github.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>gt phone</title>
 <!-- Static and host-neutral: it holds no repository name, token or key; the pairing link brings them. As shipped,
      connect-src names GitHub only. Publishing (scripts/gt_phone_repos.py) adds the one home server set up on that Mac,
@@ -218,7 +218,7 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
    made the bar tall and pushed the transcript down. */
 @media (display-mode: standalone) {
   html, body, #app:not(.kb) { height: 100vh; height: max(100vh, 100lvh, 100dvh); }
-  #app:not(.kb) #composer { padding-bottom: max(6px, calc(env(safe-area-inset-bottom, 0px) - 14px)); }
+  #app:not(.kb) #composer { padding-bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) - 4px)); }
 }
 .menurow { display: flex; align-items: flex-start; flex: 0 0 auto; }
 .menurow #menu { flex: 1 1 auto; min-width: 0; margin: 0; }
@@ -929,7 +929,14 @@ var GTCON = (function () {
     if (k === "mode_change") { return modeRow(d); }
     if (k === "error" || k === "end") {
       var t = String(d.text || d.reason || "");
-      if (/budget reached|output cap reached|max_budget/i.test(t) || (k === "end" && d.reason === "budget")) { return { who: k === "end" ? "Session ended" : "Error", text: LIMIT_WORDS }; }
+      if ((k === "end" && d.reason === "budget") || /budget reached|max_budget/i.test(t)) {
+        return { who: k === "end" ? "Session ended" : "Error",
+                 text: "The session reached its spending limit. Continue the work in a new session.", pin: true };
+      }
+      if (/output cap reached/i.test(t)) {
+        return { who: k === "end" ? "Session ended" : "Error",
+                 text: "The session reached its output log limit.", pin: true };
+      }
       if (k === "error" && /not logged in/i.test(t)) { return { who: "Error", text: "NOT_LOGGED_IN" }; }
       return { who: k === "end" ? "Session ended" : "Error", text: plain(t) || (k === "end" ? "ended" : "an error (details are in the session log)") };
     }
